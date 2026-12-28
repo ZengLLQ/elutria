@@ -212,7 +212,7 @@ def solve_sma_equilibrium(
 def _van_leer_limiter(r: np.ndarray) -> np.ndarray:
     """Compute van Leer TVD slope limiter phi(r) = (r + |r|) / (1 + |r|)."""
     abs_r = np.abs(r)
-    return (r + abs_r) / (1.0 + abs_r)
+    return np.asarray((r + abs_r) / (1.0 + abs_r), dtype=np.float64)
 
 
 def _compute_advection_dispersion_rhs(
@@ -272,7 +272,7 @@ def _compute_advection_dispersion_rhs(
     diff_flux = -d_ax_m2_s * (u[:, 1:] - u[:, :-1]) / dz_m
     flux[:, 1:n_cells] = vel_m_s * u_face_adv + diff_flux
 
-    return -(flux[:, 1:] - flux[:, :-1]) / dz_m
+    return np.asarray(-(flux[:, 1:] - flux[:, :-1]) / dz_m, dtype=np.float64)
 
 
 def step_column_pde(
@@ -388,7 +388,7 @@ def compute_column_holdup_g(state: ColumnState, cfg: ChromatographyConfig) -> np
     cell_vol_l = cv_l / float(cfg.n_cells)
     mobile_g = np.sum(state.c_mobile, axis=1) * cfg.porosity_total * cell_vol_l
     solid_g = np.sum(state.q_solid, axis=1) * (1.0 - cfg.porosity_total) * cell_vol_l
-    return mobile_g + solid_g
+    return np.asarray(mobile_g + solid_g, dtype=np.float64)
 
 
 def simulate_single_column_breakthrough(
