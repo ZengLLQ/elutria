@@ -307,7 +307,7 @@ def simulate_tff_ufdf(cfg: TFFConfig) -> TFFResult:
     max_iters = 4000
     for _ in range(max_iters):
         c_b = mab_mass_g / max(vol_l, 1.0e-9)
-        if c_b >= cfg.uf1_target_g_l:
+        if c_b >= cfg.uf1_target_g_l - 1.0e-4:
             break
         jv, c_w, lam_cur = _record_step("UF1")
         dv_l = jv * cfg.membrane_area_m2 * dt_s * 1000.0
@@ -371,7 +371,7 @@ def simulate_tff_ufdf(cfg: TFFConfig) -> TFFResult:
     # Stage 3: UF2 Final High-Concentration Polishing to uf2_target_g_l
     for _ in range(max_iters):
         c_b = mab_mass_g / max(vol_l, 1.0e-9)
-        if c_b >= cfg.uf2_target_g_l:
+        if c_b >= cfg.uf2_target_g_l - 1.0e-4:
             break
         jv, c_w, lam_cur = _record_step("UF2")
         dv_l = jv * cfg.membrane_area_m2 * dt_s * 1000.0
@@ -409,8 +409,14 @@ def simulate_tff_ufdf(cfg: TFFConfig) -> TFFResult:
     shear_hmw_gain = min(2.5, 0.04 + 1.4e-8 * cum_shear_stress)
 
     flux_arr = np.array(fluxes_lmh, dtype=np.float64)
+    times_arr = np.array(times_min, dtype=np.float64)
+    # Time-weighted mean transmembrane flux (invariant to boundary step refinement)
+    if len(times_arr) > 1 and float(times_arr[-1]) > 1.0e-9:
+        mean_flux = float(np.trapezoid(flux_arr, times_arr) / times_arr[-1])
+    else:
+        mean_flux = float(np.mean(flux_arr)) if len(flux_arr) > 0 else 0.0
     return TFFResult(
-        times_min=np.array(times_min, dtype=np.float64),
+        times_min=times_arr,
         stages=stages,
         volume_l=np.array(vols, dtype=np.float64),
         mab_bulk_g_l=np.array(c_bulks, dtype=np.float64),
@@ -431,7 +437,7 @@ def simulate_tff_ufdf(cfg: TFFConfig) -> TFFResult:
         final_ph_shift=ph_shifts[-1],
         total_process_time_min=t_s / 60.0,
         diafiltration_buffer_l=dia_vol_added_l,
-        mean_flux_lmh=float(np.mean(flux_arr)) if len(flux_arr) > 0 else 0.0,
+        mean_flux_lmh=mean_flux,
         peak_wall_conc_g_l=float(np.max(c_walls)) if c_walls else 0.0,
         peak_viscosity_cp=float(np.max(mus_cp)) if mus_cp else 0.0,
         wall_shear_rate_s=last_shear_rate,

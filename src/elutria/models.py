@@ -606,7 +606,7 @@ def build_default_plant_config(
     elif fault == FaultScenario.VI_BYPASS_CHANNELING:
         viral = ViralReactorConfig(bypass_channel_fraction=0.06)
     elif fault == FaultScenario.TFF_MEMBRANE_FOULING:
-        tff = TFFConfig(fouling_rate_inv_m_s=1.2e9, membrane_resistance_inv_m=1.6e13)
+        tff = TFFConfig(fouling_rate_inv_m_s=1.8e9, membrane_resistance_inv_m=2.6e13)
     elif fault == FaultScenario.LYO_PRESSURE_EXCURSION:
         lyo = LyophilizationConfig(pressure_excursion_pa=32.0, use_mpc=False)
 
